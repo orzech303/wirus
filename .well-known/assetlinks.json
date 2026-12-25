@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wirus",
+      "sha256_cert_fingerprints": [
+        "C9:CD:93:A5:A3:A0:53:84:EC:DA:F5:5D:AF:AE:15:A8:6F:B0:C7:EC:1D:B3:88:F6:1B:90:A3:D4:94:70:EA:40",
+        "86:BE:04:C4:F8:0E:E9:23:20:56:0D:C7:67:ED:51:6C:B6:CD:B1:FC:87:3B:D6:A7:CB:D9:49:EF:B9:AD:0F:08"
+      ]
+    }
+  }
+]
