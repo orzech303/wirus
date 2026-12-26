@@ -1,6 +1,6 @@
 /* ============================================================
    host.js — logika Hosta (stołu) oparta na Firebase RTDB.
-   Host zapisuje i aktualizuje wspólny węzeł /game.
+   Każda gra zapisywana jest w osobnym węźle /rooms/{roomCode}.
    ============================================================ */
 
 const Host = {
@@ -15,6 +15,7 @@ const Host = {
         const code = generujKodPokoju();
         this.roomCode = code;
         this.started = false;
+        WirusFB.setRoom(code);
 
         const initialState = {
           roomCode: code,
@@ -29,7 +30,7 @@ const Host = {
         };
 
         return WirusFB.gameRef.set(initialState).then(() => {
-          // Automatyczne wyczyszczenie bazy, gdy Host zamknie kartę / rozłączy się
+          // Automatyczne wyczyszczenie pokoju, gdy Host zamknie kartę / rozłączy się
           WirusFB.gameRef.onDisconnect().remove();
           this.nasluchuj();
 
@@ -48,7 +49,7 @@ const Host = {
   },
 
   nasluchuj() {
-    if (this.unsubscribe) {
+    if (this.unsubscribe && WirusFB.gameRef) {
       WirusFB.gameRef.off('value', this.unsubscribe);
     }
     this.unsubscribe = WirusFB.gameRef.on('value', (snap) => {
@@ -67,7 +68,7 @@ const Host = {
   },
 
   kickPlayer(id) {
-    if (!this.state) return;
+    if (!this.state || !WirusFB.gameRef) return;
     const updated = this.state.players.filter((p) => p.id !== id);
     WirusFB.gameRef.child('players').set(updated);
   },
@@ -96,14 +97,14 @@ const Host = {
 
   startGame() {
     const players = (this.state && this.state.players) ? this.state.players : [];
-    if (players.length < 2) return;
+    if (players.length < 2 || !WirusFB.gameRef) return;
     const newState = WirusEngine.stworzStanGry(players);
     newState.roomCode = this.roomCode;
     WirusFB.gameRef.set(newState);
   },
 
   restartGame() {
-    if (!this.state) return;
+    if (!this.state || !WirusFB.gameRef) return;
     const resetState = WirusEngine.zresetujStanGry(this.state);
     resetState.roomCode = this.roomCode;
     document.getElementById('winner-banner').classList.add('hidden');
@@ -150,12 +151,15 @@ const Host = {
   },
 
   reset() {
-    if (this.unsubscribe) {
-      WirusFB.gameRef.off('value', this.unsubscribe);
-      this.unsubscribe = null;
+    if (WirusFB.gameRef) {
+      if (this.unsubscribe) {
+        WirusFB.gameRef.off('value', this.unsubscribe);
+        this.unsubscribe = null;
+      }
+      WirusFB.gameRef.onDisconnect().cancel();
+      WirusFB.gameRef.remove();
     }
-    WirusFB.gameRef.onDisconnect().cancel();
-    WirusFB.gameRef.remove();
+    WirusFB.setRoom(null);
     this.roomCode = null;
     this.state = null;
     this.started = false;
@@ -163,8 +167,6 @@ const Host = {
 };
 
 /* ---------- Wspólna normalizacja stanu z Firebase ---------- */
-// Firebase nie zapisuje pustych tablic i obiektów — uzupełniamy je tutaj,
-// żeby zarówno engine.js, jak i UI zawsze miały poprawne struktury.
 function normalizujStan(raw) {
   const players = raw.players ? Object.values(raw.players) : [];
   return {
