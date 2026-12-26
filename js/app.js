@@ -76,6 +76,16 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   });
 
+  // Przycisk powrotu do ostatniego pokoju z localStorage
+  const resumeBtn = document.getElementById('btn-resume-room');
+  const resumeCodeSpan = document.getElementById('resume-room-code');
+  const lastRoom = typeof WirusSession !== 'undefined' ? WirusSession.getRoom() : null;
+  if (resumeBtn && resumeCodeSpan && lastRoom) {
+    resumeCodeSpan.textContent = lastRoom;
+    resumeBtn.classList.remove('hidden');
+    resumeBtn.onclick = () => Client.init(lastRoom);
+  }
+
   const params = new URLSearchParams(window.location.search);
   const room = params.get('room');
   if (room) {
@@ -85,21 +95,21 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   const rulesModal = document.getElementById('rules-modal');
-const closeRulesBtn = document.getElementById('rules-modal-close');
+  const closeRulesBtn = document.getElementById('rules-modal-close');
 
-document.querySelectorAll('.btn-help').forEach((btn) => {
-  btn.onclick = () => {
-    rulesModal.classList.remove('hidden');
-  };
-});
+  document.querySelectorAll('.btn-help').forEach((btn) => {
+    btn.onclick = () => {
+      rulesModal.classList.remove('hidden');
+    };
+  });
 
-closeRulesBtn.onclick = () => {
-  rulesModal.classList.add('hidden');
-};
-
-rulesModal.onclick = (e) => {
-  if (e.target === rulesModal) {
+  closeRulesBtn.onclick = () => {
     rulesModal.classList.add('hidden');
-  }
-}; 
+  };
+
+  rulesModal.onclick = (e) => {
+    if (e.target === rulesModal) {
+      rulesModal.classList.add('hidden');
+    }
+  };
 });
