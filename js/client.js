@@ -12,8 +12,9 @@ const Client = {
   discardMode: false,
   selectedDiscards: new Set(),
 
-  init(roomCode) {
+init(roomCode) {
     this.roomCode = roomCode.toUpperCase();
+    WirusFB.setRoom(this.roomCode);
     document.getElementById('client-room-code').textContent = this.roomCode;
     pokazEkran('client-nick');
   },
