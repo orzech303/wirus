@@ -186,11 +186,16 @@ const Client = {
     // log
     document.getElementById('client-log').innerHTML = s.log.slice(0, 6).map((l) => `<div class="log-line">${escapeHtml(l.msg)}</div>`).join('');
 
-    // przycisk trybu odrzucania
+// przycisk trybu odrzucania
+    const canDiscard = mojaTura && !s.turnPlayedCard;
+    if (!canDiscard) {
+      this.discardMode = false;
+      this.selectedDiscards.clear();
+    }
     const discardBtn = document.getElementById('btn-discard-mode');
-    discardBtn.classList.toggle('hidden', !mojaTura || s.turnPlayedCard);
+    discardBtn.classList.toggle('hidden', !canDiscard);
     discardBtn.textContent = this.discardMode ? 'Anuluj' : 'Odrzuć 1 kartę';
-    document.getElementById('btn-confirm-discard').classList.toggle('hidden', !this.discardMode);
+    document.getElementById('btn-confirm-discard').classList.toggle('hidden', !canDiscard || !this.discardMode);
 
     if (s.winnerId) {
       const zwyciezca = s.players.find((p) => p.id === s.winnerId);
@@ -225,11 +230,13 @@ const Client = {
     this.render();
   },
 
-  confirmDiscard() {
+confirmDiscard() {
     if (this.selectedDiscards.size === 0) { pokazToast('Zaznacz przynajmniej jedną kartę.'); return; }
-    this.send({ type: 'discard', cardIds: [...this.selectedDiscards] });
+    const cardIds = [...this.selectedDiscards];
     this.discardMode = false;
     this.selectedDiscards.clear();
+    this.send({ type: 'discard', cardIds });
+    this.render();
   },
 
   rozpocznijWyborCelu(card) {
