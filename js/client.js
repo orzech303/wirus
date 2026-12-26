@@ -184,7 +184,7 @@ const Client = {
     // przycisk trybu odrzucania
     const discardBtn = document.getElementById('btn-discard-mode');
     discardBtn.classList.toggle('hidden', !mojaTura || s.turnPlayedCard);
-    discardBtn.textContent = this.discardMode ? 'Anuluj odrzucanie' : 'Odrzuć 1 kartę zamiast grać';
+    discardBtn.textContent = this.discardMode ? 'Anuluj' : 'Odrzuć 1 kartę';
     document.getElementById('btn-confirm-discard').classList.toggle('hidden', !this.discardMode);
 
     if (s.winnerId) {
