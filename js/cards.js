@@ -47,7 +47,7 @@ const TYP_META = {
   },
   podwojny_lek: {
     nazwa: 'Podwójne leczenie',
-    ikona: '🧪🧪',
+    ikona: '🧪',
     opis: 'Działa jak dwa lekarstwa naraz — od razu daje odporność albo leczy i szczepi.'
   },
   podwojny_wirus: {
@@ -150,6 +150,26 @@ function czyKolorPasuje(kartaColor, organColor) {
   if (kartaColor === 'wild') return true;
   if (organColor === 'wild') return false;
   return kartaColor === organColor;
+}
+
+function pobierzObrazekKarty(card) {
+  if (card.color) {
+    return `img/${card.type}_${card.color}.png`;
+  }
+  return `img/${card.type}.png`;
+}
+
+if (typeof window !== 'undefined') {
+  window.WirusCards = {
+    KOLORY,
+    KOLOR_META,
+    TYP_META,
+    nazwaKarty,
+    buildDeck,
+    shuffle,
+    czyKolorPasuje,
+    pobierzObrazekKarty
+  };
 }
 
 if (typeof window !== 'undefined') {
