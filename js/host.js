@@ -1,135 +1,83 @@
 /* ============================================================
-   host.js — logika Hosta (stołu): tworzenie pokoju PeerJS,
-   lobby, uruchomienie silnika gry, synchronizacja stanu.
+   host.js — logika Hosta (stołu) oparta na Firebase RTDB.
+   Host zapisuje i aktualizuje wspólny węzeł /game.
    ============================================================ */
 
 const Host = {
-  peer: null,
   roomCode: null,
-  conns: {},            // playerId -> DataConnection
-  players: [],          // {id, nick} — lista w lobby, zanim ruszy silnik
-  state: null,           // stan gry (WirusEngine)
+  state: null,
   started: false,
+  unsubscribe: null,
 
   init() {
-    const code = generujKodPokoju();
-    this.roomCode = code;
-    this.peer = new Peer('wirus-' + code, { debug: 1 });
+    WirusFB.ensureAuth()
+      .then(() => {
+        const code = generujKodPokoju();
+        this.roomCode = code;
+        this.started = false;
 
-    this.peer.on('open', () => {
-      pokazEkran('host-lobby');
-      document.getElementById('room-code').textContent = code;
-      const link = zbudujLinkDolaczenia(code);
-      document.getElementById('room-link').value = link;
-      wygenerujQR('qr-code', link);
-      this.renderLobby();
-    });
+        const initialState = {
+          roomCode: code,
+          started: false,
+          players: [],
+          deck: [],
+          discard: [],
+          turnIndex: 0,
+          turnPlayedCard: false,
+          log: [],
+          winnerId: null
+        };
 
-    this.peer.on('connection', (conn) => this.handleConnection(conn));
+        return WirusFB.gameRef.set(initialState).then(() => {
+          // Automatyczne wyczyszczenie bazy, gdy Host zamknie kartę / rozłączy się
+          WirusFB.gameRef.onDisconnect().remove();
+          this.nasluchuj();
 
-    this.peer.on('error', (err) => {
-      console.error('Peer error', err);
-      if (err.type === 'unavailable-id') {
-        // kod zajęty — spróbuj ponownie z nowym kodem
-        this.peer.destroy();
-        this.init();
+          pokazEkran('host-lobby');
+          document.getElementById('room-code').textContent = code;
+          const link = zbudujLinkDolaczenia(code);
+          document.getElementById('room-link').value = link;
+          wygenerujQR('qr-code', link);
+        });
+      })
+      .catch((err) => {
+        console.error('Firebase init error:', err);
+        pokazToast('Błąd połączenia z Firebase: ' + err.message);
+        pokazEkran('landing');
+      });
+  },
+
+  nasluchuj() {
+    if (this.unsubscribe) {
+      WirusFB.gameRef.off('value', this.unsubscribe);
+    }
+    this.unsubscribe = WirusFB.gameRef.on('value', (snap) => {
+      const raw = snap.val();
+      if (!raw) return;
+      this.state = normalizujStan(raw);
+      this.started = this.state.started;
+
+      if (!this.state.started) {
+        this.renderLobby();
       } else {
-        pokazToast('Błąd połączenia: ' + err.type);
-      }
-    });
-  },
-
-  handleConnection(conn) {
-    conn.on('open', () => {
-      conn.on('data', (msg) => this.handleMessage(conn, msg));
-      conn.on('close', () => this.handleDisconnect(conn));
-    });
-  },
-
-  handleMessage(conn, msg) {
-    if (msg.type === 'join') {
-      this.handleJoin(conn, msg.nick);
-    } else if (msg.type === 'action') {
-      this.handleAction(conn, msg.action);
-    } else if (msg.type === 'reconnect') {
-      this.handleReconnect(conn, msg.playerId);
-    }
-  },
-
-  handleJoin(conn, nick) {
-    if (this.started) {
-      conn.send({ type: 'error', message: 'Gra już się rozpoczęła.' });
-      return;
-    }
-    if (this.players.length >= 5) {
-      conn.send({ type: 'error', message: 'Pokój jest pełny (max 5 graczy).' });
-      return;
-    }
-    const id = conn.peer;
-    this.players.push({ id, nick: przycinNick(nick) });
-    this.conns[id] = conn;
-    conn.send({ type: 'joined', playerId: id, roomCode: this.roomCode });
-    this.renderLobby();
-    this.broadcastLobby();
-    pokazToast(`${nick} dołączył(a) do gry.`);
-  },
-
-  handleReconnect(conn, playerId) {
-    // podmień połączenie gracza, jeśli nadal jest częścią gry
-    if (this.state && this.state.players.some((p) => p.id === playerId)) {
-      this.conns[playerId] = conn;
-      const p = this.state.players.find((x) => x.id === playerId);
-      p.connected = true;
-      WirusEngine.dodajLog(this.state, `${p.nick} wrócił(a) do gry.`);
-      this.broadcastState();
-      this.renderTable();
-    } else {
-      conn.send({ type: 'error', message: 'Nie można dołączyć ponownie — gra nieznana.' });
-    }
-  },
-
-  handleDisconnect(conn) {
-    const id = conn.peer;
-    if (!this.started) {
-      this.players = this.players.filter((p) => p.id !== id);
-      delete this.conns[id];
-      this.renderLobby();
-      this.broadcastLobby();
-    } else if (this.state) {
-      const p = this.state.players.find((x) => x.id === id);
-      if (p) {
-        p.connected = false;
-        WirusEngine.dodajLog(this.state, `${p.nick} rozłączył(a) się.`);
-        if (WirusEngine.aktualnyGracz(this.state).id === id) {
-          WirusEngine.zakonczTure(this.state);
-        }
-        this.broadcastState();
+        pokazEkran('host-game');
         this.renderTable();
       }
-    }
+    });
   },
 
   kickPlayer(id) {
-    const conn = this.conns[id];
-    if (conn) {
-      conn.send({ type: 'kicked' });
-      conn.close();
-    }
-    this.players = this.players.filter((p) => p.id !== id);
-    delete this.conns[id];
-    this.renderLobby();
-    this.broadcastLobby();
-  },
-
-  broadcastLobby() {
-    const payload = { type: 'lobby', players: this.players.map((p) => ({ nick: p.nick })) };
-    Object.values(this.conns).forEach((c) => c.send(payload));
+    if (!this.state) return;
+    const updated = this.state.players.filter((p) => p.id !== id);
+    WirusFB.gameRef.child('players').set(updated);
   },
 
   renderLobby() {
     const list = document.getElementById('lobby-players');
     list.innerHTML = '';
-    this.players.forEach((p) => {
+    const players = (this.state && this.state.players) ? this.state.players : [];
+
+    players.forEach((p) => {
       const li = document.createElement('li');
       li.className = 'lobby-player';
       li.innerHTML = `<span>${escapeHtml(p.nick)}</span>`;
@@ -141,51 +89,25 @@ const Host = {
       li.appendChild(btn);
       list.appendChild(li);
     });
-    document.getElementById('lobby-count').textContent = `${this.players.length} / 5`;
-    document.getElementById('btn-start-game').disabled = this.players.length < 2;
+
+    document.getElementById('lobby-count').textContent = `${players.length} / 5`;
+    document.getElementById('btn-start-game').disabled = players.length < 2;
   },
 
   startGame() {
-    if (this.players.length < 2) return;
-    this.started = true;
-    this.state = WirusEngine.stworzStanGry(this.players);
-    pokazEkran('host-game');
-    this.broadcastState();
-    this.renderTable();
+    const players = (this.state && this.state.players) ? this.state.players : [];
+    if (players.length < 2) return;
+    const newState = WirusEngine.stworzStanGry(players);
+    newState.roomCode = this.roomCode;
+    WirusFB.gameRef.set(newState);
   },
 
   restartGame() {
     if (!this.state) return;
-    WirusEngine.zresetujStanGry(this.state);
+    const resetState = WirusEngine.zresetujStanGry(this.state);
+    resetState.roomCode = this.roomCode;
     document.getElementById('winner-banner').classList.add('hidden');
-    this.broadcastState();
-    this.renderTable();
-  }, 
-
-  handleAction(conn, action) {
-    if (!this.state) return;
-    if (action.type === 'restart') {
-      this.restartGame();
-      return;
-    }
-
-    const playerId = conn.peer;
-    const wynik = WirusEngine.wykonajAkcje(this.state, playerId, action);
-    if (!wynik.ok) {
-      conn.send({ type: 'error', message: wynik.blad });
-      return;
-    }
-    this.broadcastState();
-    this.renderTable();
-  },
-
-  broadcastState() {
-    this.state.players.forEach((p) => {
-      const conn = this.conns[p.id];
-      if (conn && conn.open) {
-        conn.send({ type: 'state', state: WirusEngine.widokDlaGracza(this.state, p.id) });
-      }
-    });
+    WirusFB.gameRef.set(resetState);
   },
 
   renderTable() {
@@ -196,13 +118,15 @@ const Host = {
     const aktualny = WirusEngine.aktualnyGracz(s);
     document.getElementById('turn-indicator').textContent = s.winnerId
       ? '🏆 Gra zakończona'
-      : `Tura gracza: ${aktualny.nick}`;
+      : `Tura gracza: ${aktualny ? aktualny.nick : ''}`;
 
     const board = document.getElementById('host-board');
     board.innerHTML = '';
     s.players.forEach((p) => {
       const card = document.createElement('div');
-      card.className = 'player-board' + (p.id === aktualny.id && !s.winnerId ? ' active' : '') + (p.connected ? '' : ' disconnected');
+      card.className = 'player-board' +
+        (aktualny && p.id === aktualny.id && !s.winnerId ? ' active' : '') +
+        (p.connected ? '' : ' disconnected');
       card.innerHTML = `
         <div class="player-board-head">
           <span class="player-name">${escapeHtml(p.nick)}</span>
@@ -219,20 +143,48 @@ const Host = {
     if (s.winnerId) {
       const zwyciezca = WirusEngine.znajdzGracza(s, s.winnerId);
       document.getElementById('winner-banner').classList.remove('hidden');
-      document.getElementById('winner-name').textContent = zwyciezca.nick;
+      document.getElementById('winner-name').textContent = zwyciezca ? zwyciezca.nick : '';
+    } else {
+      document.getElementById('winner-banner').classList.add('hidden');
     }
   },
 
   reset() {
-    if (this.peer) this.peer.destroy();
-    this.peer = null;
+    if (this.unsubscribe) {
+      WirusFB.gameRef.off('value', this.unsubscribe);
+      this.unsubscribe = null;
+    }
+    WirusFB.gameRef.onDisconnect().cancel();
+    WirusFB.gameRef.remove();
     this.roomCode = null;
-    this.conns = {};
-    this.players = [];
     this.state = null;
     this.started = false;
   }
 };
+
+/* ---------- Wspólna normalizacja stanu z Firebase ---------- */
+// Firebase nie zapisuje pustych tablic i obiektów — uzupełniamy je tutaj,
+// żeby zarówno engine.js, jak i UI zawsze miały poprawne struktury.
+function normalizujStan(raw) {
+  const players = raw.players ? Object.values(raw.players) : [];
+  return {
+    roomCode: raw.roomCode || '',
+    started: Boolean(raw.started),
+    players: players.map((p) => ({
+      id: p.id || '',
+      nick: p.nick || 'Gracz',
+      hand: p.hand ? Object.values(p.hand) : [],
+      organs: p.organs || {},
+      connected: p.connected !== false
+    })),
+    deck: raw.deck ? Object.values(raw.deck) : [],
+    discard: raw.discard ? Object.values(raw.discard) : [],
+    turnIndex: raw.turnIndex || 0,
+    turnPlayedCard: Boolean(raw.turnPlayedCard),
+    log: raw.log ? Object.values(raw.log) : [],
+    winnerId: raw.winnerId || null
+  };
+}
 
 function renderOrgansHTML(organs) {
   const { KOLORY, KOLOR_META } = window.WirusCards;
@@ -242,9 +194,11 @@ function renderOrgansHTML(organs) {
     .map((k) => {
       const o = organs[k];
       const meta = KOLOR_META[o.color];
-      const statusIkona = { clean: '', vaccine: '💊', immune: '🧪🧪', infected: '🦠', quarantine: '🛡️', prosthetic: '🔒' }[o.status] || '';      const bg = o.color === 'wild' ? 'var(--wild-gradient)' : meta.hex;
+      const statusIkona = { clean: '', vaccine: '💊', immune: '🧪🧪', infected: '🦠', quarantine: '🛡️', prosthetic: '🔒' }[o.status] || '';
+      const bg = o.color === 'wild' ? 'var(--wild-gradient)' : meta.hex;
       const organIkona = meta.ikona || '🫀';
-      return `<div class="organ-chip" style="background:${bg}" title="${meta.organ} - ${statusEtykieta(o.status)}">${organIkona}<span class="organ-status">${statusIkona}</span></div>`;    })
+      return `<div class="organ-chip" style="background:${bg}" title="${meta.organ} - ${statusEtykieta(o.status)}">${organIkona}<span class="organ-status">${statusIkona}</span></div>`;
+    })
     .join('') || '<span class="organ-empty">— brak organów —</span>';
 }
 
