@@ -19,7 +19,9 @@
     <div class="brand-mark">🦠</div>
     <h1>Wirus!</h1>
     <p class="subtitle">Zbierz 4 zdrowe organy, zanim zrobią to Twoi przeciwnicy.</p>
-    <div class="landing-actions">
+  <div class="landing-actions">
+      <button id="btn-resume-room" class="btn btn-primary btn-large hidden" style="margin-bottom: 10px; background: #4a148c;">
+        🔄 Wróć do pokoju <span id="resume-room-code"></span> </button>
       <button id="btn-create-room" class="btn btn-primary btn-large">Stwórz grę (Host / Stół)</button>
       <div class="divider"><span>lub</span></div>
       <input id="manual-room-code" class="input" placeholder="Wpisz kod pokoju" maxlength="6" autocapitalize="characters">
@@ -122,6 +124,7 @@
     <header class="client-top-bar">
       <div id="client-turn-indicator" class="turn-indicator"></div>
       <span class="deck-info">🂠 <b id="deck-count-client">0</b></span>
+      <button class="btn btn-secondary btn-small btn-help" title="Zasady i legenda">?</button>
     </header>
 
     <div id="client-winner-banner" class="winner-banner hidden">
