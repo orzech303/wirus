@@ -194,7 +194,7 @@ function renderOrgansHTML(organs) {
     .map((k) => {
       const o = organs[k];
       const meta = KOLOR_META[o.color];
-      const statusIkona = { clean: '', vaccine: '💊', immune: '🧪🧪', infected: '🦠', quarantine: '🛡️', prosthetic: '🔒' }[o.status] || '';
+      const statusIkona = { clean: '', vaccine: '💊', immune: '🧪', infected: '🦠', quarantine: '🛡️', prosthetic: '🔒' }[o.status] || '';
       const bg = o.color === 'wild' ? 'var(--wild-gradient)' : meta.hex;
       const organIkona = meta.ikona || '🫀';
       return `<div class="organ-chip" style="background:${bg}" title="${meta.organ} - ${statusEtykieta(o.status)}">${organIkona}<span class="organ-status">${statusIkona}</span></div>`;
