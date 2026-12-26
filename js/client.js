@@ -1,15 +1,14 @@
 /* ============================================================
-   client.js — logika Klienta (gracza na telefonie): łączenie
-   z Hostem przez PeerJS, wyświetlanie ręki i stołu, wysyłanie akcji.
+   client.js — logika Klienta (gracza) oparta na Firebase RTDB.
+   Działa w 100% kompatybilnie z aplikacją Android.
    ============================================================ */
 
 const Client = {
-  peer: null,
-  conn: null,
   roomCode: null,
   nick: null,
   playerId: null,
   state: null,
+  unsubscribe: null,
   discardMode: false,
   selectedDiscards: new Set(),
 
@@ -21,51 +20,81 @@ const Client = {
 
   polacz(nick) {
     this.nick = przycinNick(nick);
-    this.peer = new Peer(undefined, { debug: 1 });
 
-    this.peer.on('open', () => {
-      this.conn = this.peer.connect('wirus-' + this.roomCode, { reliable: true });
-      this.conn.on('open', () => {
-        const zapisanyId = localStorage.getItem('wirus_playerId_' + this.roomCode);
-        if (zapisanyId) {
-          this.conn.send({ type: 'reconnect', playerId: zapisanyId });
-          this.playerId = zapisanyId;
-        } else {
-          this.conn.send({ type: 'join', nick: this.nick });
+    WirusFB.ensureAuth()
+      .then((uid) => {
+        this.playerId = uid;
+        return WirusFB.gameRef.once('value');
+      })
+      .then((snap) => {
+        const raw = snap.val();
+        if (!raw) {
+          pokazToast('Brak aktywnego pokoju.');
+          pokazEkran('client-nick');
+          return;
         }
+        const s = normalizujStan(raw);
+
+        // Jeśli gra trwa, pozwalamy wrócić tylko graczowi, który już w niej jest
+        if (s.started) {
+          if (!s.players.some((p) => p.id === this.playerId)) {
+            pokazToast('Gra już się rozpoczęła.');
+            pokazEkran('client-nick');
+            return;
+          }
+          this.nasluchuj();
+          return;
+        }
+
+        if (s.players.length >= 5 && !s.players.some((p) => p.id === this.playerId)) {
+          pokazToast('Pokój jest pełny (max 5 graczy).');
+          pokazEkran('client-nick');
+          return;
+        }
+
+        if (!s.players.some((p) => p.id === this.playerId)) {
+          s.players.push({
+            id: this.playerId,
+            nick: this.nick,
+            hand: [],
+            organs: {},
+            connected: true
+          });
+          return WirusFB.gameRef.child('players').set(s.players).then(() => {
+            this.nasluchuj();
+          });
+        } else {
+          this.nasluchuj();
+        }
+      })
+      .catch((err) => {
+        console.error('Client connect error:', err);
+        pokazToast('Nie udało się połączyć: ' + err.message);
+        pokazEkran('client-nick');
       });
-      this.conn.on('data', (msg) => this.handleMessage(msg));
-      this.conn.on('close', () => this.handleClosed());
-    });
-
-    this.peer.on('error', (err) => {
-      console.error('Peer error', err);
-      pokazToast('Nie udało się połączyć: ' + err.type);
-      pokazEkran('client-nick');
-    });
   },
 
-  handleMessage(msg) {
-    if (msg.type === 'joined') {
-      this.playerId = msg.playerId;
-      localStorage.setItem('wirus_playerId_' + this.roomCode, this.playerId);
-      pokazEkran('client-lobby');
-    } else if (msg.type === 'lobby') {
-      this.renderLobby(msg.players);
-    } else if (msg.type === 'state') {
-      this.state = msg.state;
-      pokazEkran('client-game');
-      this.render();
-    } else if (msg.type === 'error') {
-      pokazToast(msg.message);
-    } else if (msg.type === 'kicked') {
-      pokazToast('Zostałeś/aś wyrzucony(a) z pokoju.');
-      pokazEkran('landing');
+  nasluchuj() {
+    if (this.unsubscribe) {
+      WirusFB.gameRef.off('value', this.unsubscribe);
     }
-  },
+    this.unsubscribe = WirusFB.gameRef.on('value', (snap) => {
+      const raw = snap.val();
+      if (!raw) {
+        pokazToast('Host zakończył grę.');
+        pokazEkran('landing');
+        return;
+      }
+      this.state = normalizujStan(raw);
 
-  handleClosed() {
-    pokazToast('Utracono połączenie z Hostem.');
+      if (!this.state.started) {
+        pokazEkran('client-lobby');
+        this.renderLobby(this.state.players);
+      } else {
+        pokazEkran('client-game');
+        this.render();
+      }
+    });
   },
 
   renderLobby(players) {
@@ -74,9 +103,21 @@ const Client = {
   },
 
   send(action) {
-    if (this.conn && this.conn.open) {
-      this.conn.send({ type: 'action', action });
+    if (!this.state) return;
+
+    if (action.type === 'restart') {
+      const resetState = WirusEngine.zresetujStanGry(this.state);
+      resetState.roomCode = this.state.roomCode;
+      WirusFB.gameRef.set(resetState);
+      return;
     }
+
+    const wynik = WirusEngine.wykonajAkcje(this.state, this.playerId, action);
+    if (!wynik.ok) {
+      pokazToast(wynik.blad);
+      return;
+    }
+    WirusFB.gameRef.set(this.state);
   },
 
   mnie() {
@@ -86,12 +127,17 @@ const Client = {
   render() {
     const s = this.state;
     const ja = this.mnie();
+    if (!ja) {
+      pokazToast('Nie jesteś w tej grze.');
+      pokazEkran('landing');
+      return;
+    }
     const aktualny = s.players[s.turnIndex];
-    const mojaTura = aktualny.id === this.playerId && !s.winnerId;
+    const mojaTura = aktualny && aktualny.id === this.playerId && !s.winnerId;
 
     document.getElementById('client-turn-indicator').textContent = s.winnerId
       ? '🏆 Gra zakończona!'
-      : mojaTura ? 'Twoja tura!' : `Tura gracza: ${aktualny.nick}`;
+      : mojaTura ? 'Twoja tura!' : `Tura gracza: ${aktualny ? aktualny.nick : ''}`;
     document.getElementById('client-turn-indicator').classList.toggle('my-turn', mojaTura);
 
     // stół — organy wszystkich graczy
@@ -103,7 +149,7 @@ const Client = {
       </div>
     `).join('');
 
-   // ręka
+    // ręka
     const hand = document.getElementById('client-hand');
     hand.innerHTML = '';
     (ja.hand || []).forEach((card) => {
@@ -111,7 +157,6 @@ const Client = {
       el.className = 'hand-card';
       if (this.discardMode && this.selectedDiscards.has(card.id)) el.classList.add('selected');
 
-      // Tęczowa obwódka dla kart 'wild' lub zwykły kolor dla pozostałych
       if (card.color === 'wild') {
         el.classList.add('is-wild');
       } else {
@@ -126,7 +171,7 @@ const Client = {
       hand.appendChild(el);
     });
 
-    document.getElementById('deck-count-client').textContent = s.deckCount;
+    document.getElementById('deck-count-client').textContent = s.deck.length;
 
     // log
     document.getElementById('client-log').innerHTML = s.log.slice(0, 6).map((l) => `<div class="log-line">${escapeHtml(l.msg)}</div>`).join('');
@@ -140,7 +185,7 @@ const Client = {
     if (s.winnerId) {
       const zwyciezca = s.players.find((p) => p.id === s.winnerId);
       document.getElementById('client-winner-banner').classList.remove('hidden');
-      document.getElementById('client-winner-name').textContent = zwyciezca.nick + (zwyciezca.id === this.playerId ? ' (Ty!)' : '');
+      document.getElementById('client-winner-name').textContent = (zwyciezca ? zwyciezca.nick : '') + (zwyciezca && zwyciezca.id === this.playerId ? ' (Ty!)' : '');
     } else {
       document.getElementById('client-winner-banner').classList.add('hidden');
     }
@@ -299,7 +344,6 @@ function opisOrganu(o) {
 function kolorTla(card) {
   const { KOLOR_META } = window.WirusCards;
   if (card.color && KOLOR_META[card.color]) {
-    // border-color nie obsługuje gradientów — dla karty tęczowej używamy stałego akcentu
     return card.color === 'wild' ? '#fd03e4' : KOLOR_META[card.color].hex;
   }
   return 'var(--action-card)';
