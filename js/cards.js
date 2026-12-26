@@ -152,11 +152,25 @@ function czyKolorPasuje(kartaColor, organColor) {
   return kartaColor === organColor;
 }
 
+const MAPA_PLIKOW_TYP = {
+  organ: 'organ',
+  wirus: 'virus',
+  lek: 'medicine',
+  podwojny_wirus: 'double_virus',
+  podwojny_lek: 'double_medicine',
+  kwarantanna: 'kwarantanna',
+  wymiana_reki: 'wymiana_reki',
+  zamiana: 'zamiana',
+  kradziez: 'kradziez',
+  zarazenie: 'zarazenie'
+};
+
 function pobierzObrazekKarty(card) {
+  const typ = MAPA_PLIKOW_TYP[card.type] || card.type;
   if (card.color) {
-    return `img/${card.type}_${card.color}.png`;
+    return `img/card_${typ}_${card.color}.png`;
   }
-  return `img/${card.type}.png`;
+  return `img/card_${typ}.png`;
 }
 
 if (typeof window !== 'undefined') {
