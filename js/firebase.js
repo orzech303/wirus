@@ -12,7 +12,6 @@ firebase.initializeApp(firebaseConfig);
 
 const fbAuth = firebase.auth();
 const fbDb = firebase.database();
-const gameRef = fbDb.ref('game');
 
 // Logowanie anonimowe w tle — zwraca obietnicę z uid użytkownika
 function ensureAuth() {
@@ -27,9 +26,27 @@ function ensureAuth() {
   });
 }
 
+// Przełącza referencję bazy na konkretny pokój: rooms/KOD
+function setRoom(roomCode) {
+  const code = String(roomCode || '').trim().toUpperCase();
+  if (!code) {
+    window.WirusFB.gameRef = null;
+    window.WirusFB.roomCode = null;
+    return null;
+  }
+  window.WirusFB.roomCode = code;
+  window.WirusFB.gameRef = fbDb.ref('rooms/' + code);
+  return window.WirusFB.gameRef;
+}
+
+// Jeśli w linku jest ?room=KOD, od razu ustawiamy pokój przy starcie
+const urlRoom = new URLSearchParams(window.location.search).get('room');
+
 window.WirusFB = {
   fbAuth,
   fbDb,
-  gameRef,
+  gameRef: urlRoom ? fbDb.ref('rooms/' + urlRoom.trim().toUpperCase()) : null,
+  roomCode: urlRoom ? urlRoom.trim().toUpperCase() : null,
+  setRoom,
   ensureAuth
 };
