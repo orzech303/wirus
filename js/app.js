@@ -56,6 +56,11 @@ window.addEventListener('DOMContentLoaded', () => {
     Client.polacz(nick);
   };
 
+  document.getElementById('btn-host-cancel').onclick = () => {
+    Host.reset();
+    pokazEkran('landing');
+  };
+
   document.getElementById('btn-copy-link').onclick = () => kopiujDoSchowka('room-link');
   document.getElementById('btn-start-game').onclick = () => Host.startGame();
   document.getElementById('btn-discard-mode').onclick = () => Client.toggleDiscardMode();
