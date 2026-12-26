@@ -26,7 +26,8 @@ const Host = {
           turnIndex: 0,
           turnPlayedCard: false,
           log: [],
-          winnerId: null
+          winnerId: null,
+          lastUpdated: firebase.database.ServerValue.TIMESTAMP
         };
 
         return WirusFB.gameRef.set(initialState).then(() => {
@@ -71,6 +72,7 @@ const Host = {
     if (!this.state || !WirusFB.gameRef) return;
     const updated = this.state.players.filter((p) => p.id !== id);
     WirusFB.gameRef.child('players').set(updated);
+    WirusFB.gameRef.child('lastUpdated').set(firebase.database.ServerValue.TIMESTAMP);
   },
 
   renderLobby() {
@@ -100,6 +102,7 @@ const Host = {
     if (players.length < 2 || !WirusFB.gameRef) return;
     const newState = WirusEngine.stworzStanGry(players);
     newState.roomCode = this.roomCode;
+    newState.lastUpdated = firebase.database.ServerValue.TIMESTAMP;
     WirusFB.gameRef.set(newState);
   },
 
@@ -107,6 +110,7 @@ const Host = {
     if (!this.state || !WirusFB.gameRef) return;
     const resetState = WirusEngine.zresetujStanGry(this.state);
     resetState.roomCode = this.roomCode;
+    resetState.lastUpdated = firebase.database.ServerValue.TIMESTAMP;
     document.getElementById('winner-banner').classList.add('hidden');
     WirusFB.gameRef.set(resetState);
   },
