@@ -3,6 +3,26 @@
    Działa w 100% kompatybilnie z aplikacją Android.
    ============================================================ */
 
+const WirusSession = {
+  save(roomCode, nick) {
+    if (roomCode) {
+      localStorage.setItem('wirus_last_room', String(roomCode).trim().toUpperCase());
+    }
+    if (nick) {
+      localStorage.setItem('wirus_last_nick', String(nick).trim());
+    }
+  },
+  getRoom() {
+    return localStorage.getItem('wirus_last_room');
+  },
+  getNick() {
+    return localStorage.getItem('wirus_last_nick');
+  },
+  clear() {
+    localStorage.removeItem('wirus_last_room');
+  }
+};
+
 const Client = {
   roomCode: null,
   nick: null,
@@ -12,10 +32,15 @@ const Client = {
   discardMode: false,
   selectedDiscards: new Set(),
 
-init(roomCode) {
+  init(roomCode) {
     this.roomCode = roomCode.toUpperCase();
     WirusFB.setRoom(this.roomCode);
     document.getElementById('client-room-code').textContent = this.roomCode;
+    const nickInput = document.getElementById('client-nick-input');
+    const savedNick = WirusSession.getNick();
+    if (nickInput && savedNick && !nickInput.value) {
+      nickInput.value = savedNick;
+    }
     pokazEkran('client-nick');
   },
 
@@ -31,6 +56,7 @@ init(roomCode) {
         const raw = snap.val();
         if (!raw) {
           pokazToast('Brak aktywnego pokoju.');
+          WirusSession.clear();
           pokazEkran('client-nick');
           return;
         }
@@ -43,6 +69,7 @@ init(roomCode) {
             pokazEkran('client-nick');
             return;
           }
+          WirusSession.save(this.roomCode, this.nick);
           this.nasluchuj();
           return;
         }
@@ -62,9 +89,12 @@ init(roomCode) {
             connected: true
           });
           return WirusFB.gameRef.child('players').set(s.players).then(() => {
+            WirusFB.gameRef.child('lastUpdated').set(firebase.database.ServerValue.TIMESTAMP);
+            WirusSession.save(this.roomCode, this.nick);
             this.nasluchuj();
           });
         } else {
+          WirusSession.save(this.roomCode, this.nick);
           this.nasluchuj();
         }
       })
@@ -76,13 +106,14 @@ init(roomCode) {
   },
 
   nasluchuj() {
-    if (this.unsubscribe) {
+    if (this.unsubscribe && WirusFB.gameRef) {
       WirusFB.gameRef.off('value', this.unsubscribe);
     }
     this.unsubscribe = WirusFB.gameRef.on('value', (snap) => {
       const raw = snap.val();
       if (!raw) {
         pokazToast('Host zakończył grę.');
+        WirusSession.clear();
         pokazEkran('landing');
         return;
       }
@@ -104,11 +135,12 @@ init(roomCode) {
   },
 
   send(action) {
-    if (!this.state) return;
+    if (!this.state || !WirusFB.gameRef) return;
 
     if (action.type === 'restart') {
       const resetState = WirusEngine.zresetujStanGry(this.state);
       resetState.roomCode = this.state.roomCode;
+      resetState.lastUpdated = firebase.database.ServerValue.TIMESTAMP;
       WirusFB.gameRef.set(resetState);
       return;
     }
@@ -118,6 +150,7 @@ init(roomCode) {
       pokazToast(wynik.blad);
       return;
     }
+    this.state.lastUpdated = firebase.database.ServerValue.TIMESTAMP;
     WirusFB.gameRef.set(this.state);
   },
 
@@ -130,6 +163,7 @@ init(roomCode) {
     const ja = this.mnie();
     if (!ja) {
       pokazToast('Nie jesteś w tej grze.');
+      WirusSession.clear();
       pokazEkran('landing');
       return;
     }
@@ -187,7 +221,7 @@ init(roomCode) {
     // log
     document.getElementById('client-log').innerHTML = s.log.slice(0, 6).map((l) => `<div class="log-line">${escapeHtml(l.msg)}</div>`).join('');
 
-// przycisk trybu odrzucania
+    // przycisk trybu odrzucania
     const canDiscard = mojaTura && !s.turnPlayedCard;
     if (!canDiscard) {
       this.discardMode = false;
@@ -231,7 +265,7 @@ init(roomCode) {
     this.render();
   },
 
-confirmDiscard() {
+  confirmDiscard() {
     if (this.selectedDiscards.size === 0) { pokazToast('Zaznacz przynajmniej jedną kartę.'); return; }
     const cardIds = [...this.selectedDiscards];
     this.discardMode = false;
