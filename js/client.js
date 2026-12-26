@@ -150,21 +150,26 @@ const Client = {
     `).join('');
 
     // ręka
+// ręka
     const hand = document.getElementById('client-hand');
     hand.innerHTML = '';
     (ja.hand || []).forEach((card) => {
       const el = document.createElement('div');
       el.className = 'hand-card';
-      if (this.discardMode && this.selectedDiscards.has(card.id)) el.classList.add('selected');
-
-      if (card.color === 'wild') {
-        el.classList.add('is-wild');
-      } else {
-        el.style.setProperty('--card-color', kolorTla(card));
+      if (this.discardMode && this.selectedDiscards.has(card.id)) {
+        el.classList.add('selected');
       }
 
       el.innerHTML = `
-        <div class="hand-card-icon">${pobierzIkoneKarty(card)}</div>
+        <img
+          src="${pobierzObrazekKarty(card)}"
+          alt="${nazwaKarty(card)}"
+          class="hand-card-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        >
+        <div class="hand-card-fallback" style="display:none;">
+          <div class="hand-card-icon">${pobierzIkoneKarty(card)}</div>
+        </div>
         <div class="hand-card-name">${nazwaKarty(card)}</div>
       `;
       el.onclick = () => this.onCardClick(card, mojaTura);
