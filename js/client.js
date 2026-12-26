@@ -140,9 +140,15 @@ const Client = {
       : mojaTura ? 'Twoja tura!' : `Tura gracza: ${aktualny ? aktualny.nick : ''}`;
     document.getElementById('client-turn-indicator').classList.toggle('my-turn', mojaTura);
 
-    // stół — organy wszystkich graczy
+    // stół — organy wszystkich graczy (bieżący gracz zawsze na samej górze)
+    const sortedPlayers = [...(s.players || [])].sort((a, b) => {
+      if (a.id === this.playerId) return -1;
+      if (b.id === this.playerId) return 1;
+      return 0;
+    });
+
     const board = document.getElementById('client-board');
-    board.innerHTML = s.players.map((p) => `
+    board.innerHTML = sortedPlayers.map((p) => `
       <div class="mini-board ${p.id === this.playerId ? 'me' : ''}">
         <div class="mini-board-name">${escapeHtml(p.nick)}${p.id === this.playerId ? ' (Ty)' : ''}</div>
         <div class="organ-row small">${renderOrgansHTML(p.organs)}</div>
@@ -150,7 +156,6 @@ const Client = {
     `).join('');
 
     // ręka
-// ręka
     const hand = document.getElementById('client-hand');
     hand.innerHTML = '';
     (ja.hand || []).forEach((card) => {
