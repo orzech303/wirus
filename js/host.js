@@ -12,12 +12,14 @@ const Host = {
   unsubscribe: null,
 
   init(asPlayer = false) {
+    this.isPlaying = Boolean(asPlayer);
+    this.viewMode = asPlayer ? 'game' : 'table';
     WirusFB.ensureAuth()
       .then(() => {
         const code = generujKodPokoju();
-        this.isPlaying = Boolean(asPlayer);
-        this.viewMode = asPlayer ? 'game' : 'table';
-        WirusFB.ensureAuth()
+        this.roomCode = code;
+        this.started = false;
+        WirusFB.setRoom(code);
 
         const initialState = {
           roomCode: code,
@@ -33,11 +35,9 @@ const Host = {
         };
 
         return WirusFB.gameRef.set(initialState).then(() => {
-          // Automatyczne wyczyszczenie pokoju, gdy Host zamknie kartę / rozłączy się
           WirusFB.gameRef.onDisconnect().remove();
           this.nasluchuj();
 
-          pokazEkran('host-lobby');
           document.getElementById('room-code').textContent = code;
           const link = zbudujLinkDolaczenia(code);
           document.getElementById('room-link').value = link;
