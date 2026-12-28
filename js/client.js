@@ -74,8 +74,8 @@ const Client = {
           return;
         }
 
-        if (s.players.length >= 5 && !s.players.some((p) => p.id === this.playerId)) {
-          pokazToast('Pokój jest pełny (max 5 graczy).');
+        if (s.players.length >= 6 && !s.players.some((p) => p.id === this.playerId)) {
+          pokazToast('Pokój jest pełny (max 6 graczy).');
           pokazEkran('client-nick');
           return;
         }
@@ -120,9 +120,25 @@ const Client = {
       this.state = normalizujStan(raw);
 
       if (!this.state.started) {
-        pokazEkran('client-lobby');
-        this.renderLobby(this.state.players);
+        if (Host.isPlaying && Host.roomCode === this.roomCode) {
+          Host.state = this.state;
+          pokazEkran('host-lobby');
+          Host.renderLobby();
+        } else {
+          pokazEkran('client-lobby');
+          this.renderLobby(this.state.players);
+        }
       } else {
+        if (Host.isPlaying && Host.roomCode === this.roomCode) {
+          Host.state = this.state;
+          Host.started = true;
+          Host.updateToggleVisibility();
+          if (Host.viewMode === 'table') {
+            pokazEkran('host-game');
+            Host.renderTable();
+            return;
+          }
+        }
         pokazEkran('client-game');
         this.render();
       }
