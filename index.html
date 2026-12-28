@@ -22,7 +22,8 @@
   <div class="landing-actions">
       <button id="btn-resume-room" class="btn btn-primary btn-large hidden" style="margin-bottom: 10px; background: #4a148c;">
         🔄 Wróć do pokoju <span id="resume-room-code"></span> </button>
-      <button id="btn-create-room" class="btn btn-primary btn-large">Stwórz grę (Host / Stół)</button>
+      <button id="btn-create-room" class="btn btn-primary btn-large">Stwórz grę (Stół)</button>
+      <button id="btn-create-room-player" class="btn btn-secondary btn-large" style="border-color: var(--brand); color: var(--brand-dark);">Graj jako Host</button>
       <div class="divider"><span>lub</span></div>
       <input id="manual-room-code" class="input" placeholder="Wpisz kod pokoju" maxlength="6" autocapitalize="characters">
       <button id="btn-join-room" class="btn btn-secondary btn-large">Dołącz jako gracz</button>
@@ -54,7 +55,7 @@
         </div>
       </div>
       <div class="lobby-players-panel">
-        <p class="label">Gracze (<span id="lobby-count">0 / 5</span>)</p>
+        <p class="label">Gracze (<span id="lobby-count">0 / 6</span>)</p>
         <ul id="lobby-players" class="lobby-players-list"></ul>
         <button id="btn-start-game" class="btn btn-primary btn-large" disabled>Rozpocznij grę</button>
 <button class="btn btn-secondary btn-help" style="width: 100%; margin-top: 8px;">📖 Jak grać?</button>
@@ -69,6 +70,10 @@
   <div class="host-game-wrap">
     <header class="host-top-bar">
       <h2>🦠 Wirus!</h2>
+      <div id="host-mode-toggle-table" class="host-mode-toggle hidden">
+        <button type="button" class="toggle-btn active" data-mode="table">Stół</button>
+        <button type="button" class="toggle-btn" data-mode="game">Gra</button>
+      </div>
       <div class="deck-info">
         <span>🂠 Talia: <b id="deck-count">0</b></span>
         <span>🗑️ Odrzucone: <b id="discard-count">0</b></span>
@@ -123,6 +128,10 @@
   <div class="client-game-wrap">
     <header class="client-top-bar">
       <div id="client-turn-indicator" class="turn-indicator"></div>
+      <div id="host-mode-toggle-game" class="host-mode-toggle hidden">
+        <button type="button" class="toggle-btn" data-mode="table">Stół</button>
+        <button type="button" class="toggle-btn active" data-mode="game">Gra</button>
+      </div>
       <span class="deck-info">🂠 <b id="deck-count-client">0</b></span>
       <button class="btn btn-secondary btn-small btn-help" title="Zasady i legenda">?</button>
     </header>
