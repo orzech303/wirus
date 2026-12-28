@@ -13,7 +13,7 @@ firebase.initializeApp(firebaseConfig);
 const fbAuth = firebase.auth();
 const fbDb = firebase.database();
 
-// Logowanie anonimowe w tle — zwraca obietnicę z uid użytkownika
+// Logowanie anonimowe w tle - zwraca obietnicę z uid użytkownika
 function ensureAuth() {
   return new Promise((resolve, reject) => {
     if (fbAuth.currentUser) {
