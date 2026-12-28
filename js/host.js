@@ -15,9 +15,9 @@ const Host = {
     WirusFB.ensureAuth()
       .then(() => {
         const code = generujKodPokoju();
-        this.roomCode = code;
-        this.started = false;
-        WirusFB.setRoom(code);
+        this.isPlaying = Boolean(asPlayer);
+        this.viewMode = asPlayer ? 'game' : 'table';
+        WirusFB.ensureAuth()
 
         const initialState = {
           roomCode: code,
@@ -207,7 +207,6 @@ const Host = {
     if (tTable) tTable.classList.toggle('hidden', !show);
     if (tGame) tGame.classList.toggle('hidden', !show);
   }
-};
 };
 
 /* ---------- Wspólna normalizacja stanu z Firebase ---------- */
