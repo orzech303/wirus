@@ -45,7 +45,11 @@ const Client = {
   },
 
   polacz(nick) {
-    this.nick = przycinNick(nick);
+    const baseNick = przycinNick(nick);
+    const isHostPlayer = Host.isPlaying && Host.roomCode === this.roomCode;
+    this.nick = isHostPlayer && !baseNick.endsWith(' (host)')
+      ? `${baseNick} (host)`
+      : baseNick;
 
     WirusFB.ensureAuth()
       .then((uid) => {
