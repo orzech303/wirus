@@ -1,5 +1,5 @@
 /* ============================================================
-   client.js — logika Klienta (gracza) oparta na Firebase RTDB.
+   client.js - logika Klienta (gracza) oparta na Firebase RTDB.
    Działa w 100% kompatybilnie z aplikacją Android.
    ============================================================ */
 
@@ -195,7 +195,7 @@ const Client = {
       : mojaTura ? 'Twoja tura!' : `Tura gracza: ${aktualny ? aktualny.nick : ''}`;
     document.getElementById('client-turn-indicator').classList.toggle('my-turn', mojaTura);
 
-    // stół — organy wszystkich graczy (bieżący gracz zawsze na samej górze)
+    // stół - organy wszystkich graczy (bieżący gracz zawsze na samej górze)
     const sortedPlayers = [...(s.players || [])].sort((a, b) => {
       if (a.id === this.playerId) return -1;
       if (b.id === this.playerId) return 1;
@@ -319,7 +319,7 @@ const Client = {
             if (o.status === 'quarantine' || o.status === 'prosthetic') return;
             if (card.type === 'wirus' && o.status === 'immune') return;
             if (czyKolorPasuje(card.color, o.color)) {
-              opcje.push({ etykieta: `${p.nick} — ${opisOrganu(o)}`, targetPlayerId: p.id, targetColor: k });
+              opcje.push({ etykieta: `${p.nick} - ${opisOrganu(o)}`, targetPlayerId: p.id, targetColor: k });
             }
           });
         });
@@ -370,7 +370,7 @@ const Client = {
           [...KOLORY, 'wild'].forEach((k) => {
             const o = p.organs[k];
             if (!o || o.status === 'immune') return;
-            opcje.push({ etykieta: `${p.nick} — ${opisOrganu(o)}`, targetPlayerId: p.id, targetColor: k });
+            opcje.push({ etykieta: `${p.nick} - ${opisOrganu(o)}`, targetPlayerId: p.id, targetColor: k });
           });
         });
         pokazModalWyboru('Który organ ukraść?', opcje, (opt) =>
@@ -393,7 +393,7 @@ const Client = {
               const o = p.organs[k];
               if (!o) return;
               if (zrodlo.sourceColorFull === 'wild' || o.color === zrodlo.sourceColorFull || o.color === 'wild') {
-                opcje.push({ etykieta: `${p.nick} — ${opisOrganu(o)}`, targetPlayerId: p.id, targetColor: k });
+                opcje.push({ etykieta: `${p.nick} - ${opisOrganu(o)}`, targetPlayerId: p.id, targetColor: k });
               }
             });
           });
