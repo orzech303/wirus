@@ -178,6 +178,7 @@ const Host = {
       WirusFB.gameRef.remove();
     }
     WirusFB.setRoom(null);
+    if (typeof WirusSession !== 'undefined') WirusSession.clear();
     this.roomCode = null;
     this.state = null;
     this.started = false;
