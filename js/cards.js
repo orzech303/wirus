@@ -1,5 +1,5 @@
 /* ============================================================
-   cards.js — definicje kart, budowa talii, metadane wyświetlania
+   cards.js - definicje kart, budowa talii, metadane wyświetlania
    ============================================================ */
 
 const KOLORY = ['red', 'yellow', 'green', 'blue'];
@@ -48,12 +48,12 @@ const TYP_META = {
   podwojny_lek: {
     nazwa: 'Podwójne leczenie',
     ikona: '🧪',
-    opis: 'Działa jak dwa lekarstwa naraz — od razu daje odporność albo leczy i szczepi.'
+    opis: 'Działa jak dwa lekarstwa naraz - od razu daje odporność albo leczy i szczepi.'
   },
   podwojny_wirus: {
     nazwa: 'Podwójny wirus',
     ikona: '👾👾',
-    opis: 'Działa jak dwa wirusy naraz — od razu niszczy zdrowy organ.'
+    opis: 'Działa jak dwa wirusy naraz - od razu niszczy zdrowy organ.'
   },
   wymiana_reki: {
     nazwa: 'Wymiana ręki',
@@ -98,7 +98,7 @@ function buildDeck() {
     deck.push({ id: id++, type: 'podwojny_lek', color: c });
   });
 
-  // Warianty tęczowe (jokery) — w tym podwójne
+  // Warianty tęczowe (jokery) - w tym podwójne
   deck.push({ id: id++, type: 'organ', color: 'wild' });
   deck.push({ id: id++, type: 'wirus', color: 'wild' });
   deck.push({ id: id++, type: 'lek', color: 'wild' });
