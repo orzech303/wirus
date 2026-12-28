@@ -40,8 +40,20 @@ function kopiujDoSchowka(elId) {
 window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-create-room').onclick = () => {
     pokazEkran('host-lobby-loading');
-    Host.init();
+    Host.init(false);
   };
+
+  document.getElementById('btn-create-room-player').onclick = () => {
+    pokazEkran('host-lobby-loading');
+    Host.init(true);
+  };
+
+  document.querySelectorAll('.host-mode-toggle .toggle-btn').forEach((btn) => {
+    btn.onclick = () => {
+      const mode = btn.getAttribute('data-mode');
+      Host.setViewMode(mode);
+    };
+  });
 
   document.getElementById('btn-join-room').onclick = () => {
     const code = document.getElementById('manual-room-code').value.trim();
