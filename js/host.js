@@ -1,5 +1,5 @@
 /* ============================================================
-   host.js — logika Hosta (stołu) oparta na Firebase RTDB.
+   host.js - logika Hosta (stołu) oparta na Firebase RTDB.
    Każda gra zapisywana jest w osobnym węźle /rooms/{roomCode}.
    ============================================================ */
 
@@ -245,7 +245,7 @@ function renderOrgansHTML(organs) {
       const organIkona = meta.ikona || '🫀';
       return `<div class="organ-chip" style="background:${bg}" title="${meta.organ} - ${statusEtykieta(o.status)}">${organIkona}<span class="organ-status">${statusIkona}</span></div>`;
     })
-    .join('') || '<span class="organ-empty">— brak organów —</span>';
+    .join('') || '<span class="organ-empty">- brak organów -</span>';
 }
 
 function statusEtykieta(status) {
