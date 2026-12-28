@@ -93,9 +93,22 @@ window.addEventListener('DOMContentLoaded', () => {
   const resumeCodeSpan = document.getElementById('resume-room-code');
   const lastRoom = typeof WirusSession !== 'undefined' ? WirusSession.getRoom() : null;
   if (resumeBtn && resumeCodeSpan && lastRoom) {
-    resumeCodeSpan.textContent = lastRoom;
-    resumeBtn.classList.remove('hidden');
-    resumeBtn.onclick = () => Client.init(lastRoom);
+    WirusFB.ensureAuth()
+      .then(() => WirusFB.fbDb.ref('rooms/' + lastRoom).once('value'))
+      .then((snap) => {
+        if (snap.exists()) {
+          resumeCodeSpan.textContent = lastRoom;
+          resumeBtn.classList.remove('hidden');
+          resumeBtn.onclick = () => Client.init(lastRoom);
+        } else {
+          WirusSession.clear();
+          resumeBtn.classList.add('hidden');
+        }
+      })
+      .catch(() => {
+        // W razie błędu sieciowego nie pokazujemy martwego przycisku
+        resumeBtn.classList.add('hidden');
+      });
   }
 
   const params = new URLSearchParams(window.location.search);
