@@ -7,6 +7,8 @@ const Host = {
   roomCode: null,
   state: null,
   started: false,
+  isPlaying: false,
+  viewMode: 'table', // 'table' | 'game'
   unsubscribe: null,
 
   init() {
@@ -40,6 +42,11 @@ const Host = {
           const link = zbudujLinkDolaczenia(code);
           document.getElementById('room-link').value = link;
           wygenerujQR('qr-code', link);
+          if (this.isPlaying) {
+            Client.init(code);
+          } else {
+            pokazEkran('host-lobby');
+          }
         });
       })
       .catch((err) => {
@@ -62,8 +69,15 @@ const Host = {
       if (!this.state.started) {
         this.renderLobby();
       } else {
-        pokazEkran('host-game');
-        this.renderTable();
+        this.updateToggleVisibility();
+        if (this.isPlaying && this.viewMode === 'game') {
+          Client.state = this.state;
+          pokazEkran('client-game');
+          Client.render();
+        } else {
+          pokazEkran('host-game');
+          this.renderTable();
+        }
       }
     });
   },
@@ -93,7 +107,7 @@ const Host = {
       list.appendChild(li);
     });
 
-    document.getElementById('lobby-count').textContent = `${players.length} / 5`;
+    document.getElementById('lobby-count').textContent = `${players.length} / 6`;
     document.getElementById('btn-start-game').disabled = players.length < 2;
   },
 
@@ -167,7 +181,33 @@ const Host = {
     this.roomCode = null;
     this.state = null;
     this.started = false;
+    this.isPlaying = false;
+    this.viewMode = 'table';
+    this.updateToggleVisibility();
+  },
+
+  setViewMode(mode) {
+    if (!this.isPlaying || !this.started) return;
+    this.viewMode = mode;
+    this.updateToggleVisibility();
+    if (mode === 'game') {
+      Client.state = this.state;
+      pokazEkran('client-game');
+      Client.render();
+    } else {
+      pokazEkran('host-game');
+      this.renderTable();
+    }
+  },
+
+  updateToggleVisibility() {
+    const show = Boolean(this.isPlaying && this.started);
+    const tTable = document.getElementById('host-mode-toggle-table');
+    const tGame = document.getElementById('host-mode-toggle-game');
+    if (tTable) tTable.classList.toggle('hidden', !show);
+    if (tGame) tGame.classList.toggle('hidden', !show);
   }
+};
 };
 
 /* ---------- Wspólna normalizacja stanu z Firebase ---------- */
