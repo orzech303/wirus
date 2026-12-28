@@ -6,7 +6,7 @@
    ============================================================ */
 
 :root {
-  color-scheme: light;
+  color-scheme: light only;
   --bg: #FFF9F0;
   --surface: #FFFFFF;
   --ink: #1F2937;
@@ -34,6 +34,8 @@
 html, body {
   margin: 0;
   padding: 0;
+  color-scheme: light only;
+  forced-color-adjust: none;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
