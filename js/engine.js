@@ -1,5 +1,5 @@
 /* ============================================================
-   engine.js — logika gry, uruchamiana WYŁĄCZNIE u Hosta.
+   engine.js - logika gry, uruchamiana WYŁĄCZNIE u Hosta.
    Host jest jedynym źródłem prawdy o stanie gry.
    ============================================================ */
 
@@ -144,7 +144,7 @@ function wykonajAkcje(state, playerId, action) {
     return { ok: true, koniecTury: false };
   }
 
-  // W turze można zagrać dokładnie jedną kartę — po jej zagraniu tura się kończy.
+  // W turze można zagrać dokładnie jedną kartę - po jej zagraniu tura się kończy.
   zakonczTure(state);
   return { ok: true, koniecTury: true };
 }
@@ -193,7 +193,7 @@ function obslugaWirusa(state, player, card, action, sila) {
     return { ok: false, blad: 'Kolory się nie zgadzają (na tęczowy organ działa tylko tęczowy wirus).' };
   }
   if (organ.status === 'immune' && sila < 2) {
-    return { ok: false, blad: 'Ten organ jest uodporniony — zwykły wirus na niego nie działa.' };
+    return { ok: false, blad: 'Ten organ jest uodporniony - zwykły wirus na niego nie działa.' };
   }
 
   return { ok: true, ...zaatakujOrgan(state, player, target, organ, sila) };
@@ -202,7 +202,7 @@ function obslugaWirusa(state, player, card, action, sila) {
 // Wspólna logika działania wirusa na organie; zwraca info do logu.
 function zaatakujOrgan(state, atakujacy, wlasciciel, organ, sila) {
   if (organ.status === 'prosthetic') {
-  dodajLog(state, `${atakujacy.nick} próbował(a) zaatakować sztuczną rękę gracza ${wlasciciel.nick} — wirusy nie działają na bioniczne organy!`);
+  dodajLog(state, `${atakujacy.nick} próbował(a) zaatakować sztuczną rękę gracza ${wlasciciel.nick} - wirusy nie działają na bioniczne organy!`);
   return {};
   }
   if (organ.status === 'immune') {
@@ -210,12 +210,12 @@ function zaatakujOrgan(state, atakujacy, wlasciciel, organ, sila) {
       organ.status = 'clean';
       dodajLog(state, `💥 ${atakujacy.nick} zbił(a) odporność organu (${organ.color}) gracza ${wlasciciel.nick} podwójnym wirusem!`);
     } else {
-      dodajLog(state, `${atakujacy.nick} próbował(a) zaatakować odporny organ gracza ${wlasciciel.nick} — bez efektu.`);
+      dodajLog(state, `${atakujacy.nick} próbował(a) zaatakować odporny organ gracza ${wlasciciel.nick} - bez efektu.`);
     }
     return {};
   }
   if (organ.status === 'quarantine') {
-    dodajLog(state, `${atakujacy.nick} próbował(a) zaatakować organ w kwarantannie gracza ${wlasciciel.nick} — bez efektu.`);
+    dodajLog(state, `${atakujacy.nick} próbował(a) zaatakować organ w kwarantannie gracza ${wlasciciel.nick} - bez efektu.`);
     return {};
   }
   if (organ.status === 'clean') {
@@ -240,7 +240,7 @@ function zaatakujOrgan(state, atakujacy, wlasciciel, organ, sila) {
   }
   if (organ.status === 'infected') {
     zniszczOrgan(state, wlasciciel, organ.color);
-    dodajLog(state, `☠️ ${atakujacy.nick} dobił(a) organ gracza ${wlasciciel.nick} — organ zniszczony!`);
+    dodajLog(state, `☠️ ${atakujacy.nick} dobił(a) organ gracza ${wlasciciel.nick} - organ zniszczony!`);
     return {};
   }
   return {};
@@ -250,7 +250,7 @@ function zniszczOrgan(state, wlasciciel, kolor) {
   delete wlasciciel.organs[kolor];
 }
 
-/* -------------------- Lek (siła 1 lub 2) — tylko własne organy -------------------- */
+/* -------------------- Lek (siła 1 lub 2) - tylko własne organy -------------------- */
 function obslugaLeku(state, player, card, action, sila) {
   const organ = player.organs[action.targetColor];
   if (!organ) return { ok: false, blad: 'Nie masz tego organu.' };
@@ -264,10 +264,10 @@ function obslugaLeku(state, player, card, action, sila) {
   if (sila >= 2) {
     if (organ.status === 'infected') {
       organ.status = 'vaccine';
-      dodajLog(state, `${player.nick} użył(a) podwójnego leczenia — wyleczył(a) i zaszczepił(a) organ (${organ.color}).`);
+      dodajLog(state, `${player.nick} użył(a) podwójnego leczenia - wyleczył(a) i zaszczepił(a) organ (${organ.color}).`);
     } else {
       organ.status = 'immune';
-      dodajLog(state, `${player.nick} użył(a) podwójnego leczenia — organ (${organ.color}) jest teraz ODPORNY.`);
+      dodajLog(state, `${player.nick} użył(a) podwójnego leczenia - organ (${organ.color}) jest teraz ODPORNY.`);
     }
     return { ok: true };
   }
@@ -282,7 +282,7 @@ function obslugaLeku(state, player, card, action, sila) {
     return { ok: false, blad: 'Organ jest w kwarantannie, lek nie jest tu potrzebny.' };
   } else if (organ.status === 'vaccine') {
     organ.status = 'immune';
-    dodajLog(state, `${player.nick} podał(a) drugą dawkę — organ (${organ.color}) jest teraz ODPORNY.`);
+    dodajLog(state, `${player.nick} podał(a) drugą dawkę - organ (${organ.color}) jest teraz ODPORNY.`);
   }
   return { ok: true };
 }
