@@ -11,7 +11,7 @@ const Host = {
   viewMode: 'table', // 'table' | 'game'
   unsubscribe: null,
 
-  init() {
+  init(asPlayer = false) {
     WirusFB.ensureAuth()
       .then(() => {
         const code = generujKodPokoju();
