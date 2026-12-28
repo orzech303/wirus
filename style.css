@@ -194,6 +194,32 @@ p { margin: 0 0 4px; color: var(--ink-soft); }
 .event-log { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 4px; }
 .log-line { font-size: 13px; color: var(--ink-soft); border-bottom: 1px dashed var(--border); padding: 4px 0; }
 
+/* ---------- Przełącznik Stół / Gra (Host jako gracz) ---------- */
+.host-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--brand-soft);
+  border-radius: 50px;
+  padding: 2px;
+  gap: 2px;
+}
+.host-mode-toggle .toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--brand-dark);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.host-mode-toggle .toggle-btn.active {
+  background: var(--brand);
+  color: #FFFFFF;
+}
+
 /* ---------- Klient (telefon gracza) ---------- */
 .client-game-wrap { max-width: 480px; margin: 0 auto; padding: 12px 12px 100px; }
 .client-top-bar {
