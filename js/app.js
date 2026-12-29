@@ -48,10 +48,10 @@ window.addEventListener('DOMContentLoaded', () => {
     Host.init(true);
   };
 
-  document.querySelectorAll('.host-mode-toggle .toggle-btn').forEach((btn) => {
-    btn.onclick = () => {
-      const mode = btn.getAttribute('data-mode');
-      Host.setViewMode(mode);
+  document.querySelectorAll('.host-mode-toggle').forEach((toggle) => {
+    toggle.onclick = () => {
+      const nextMode = Host.viewMode === 'table' ? 'game' : 'table';
+      Host.setViewMode(nextMode);
     };
   });
 
