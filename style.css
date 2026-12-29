@@ -204,6 +204,7 @@ p { margin: 0 0 4px; color: var(--ink-soft); }
   border-radius: 50px;
   padding: 2px;
   gap: 2px;
+  cursor: pointer;
 }
 .host-mode-toggle .toggle-btn {
   border: none;
